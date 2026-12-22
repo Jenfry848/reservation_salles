@@ -1,0 +1,3 @@
+/data_rejets/*.csv
+__pycache__/
+*.pyc
