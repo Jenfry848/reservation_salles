@@ -61,7 +61,7 @@ WHERE rang = 1
 ORDER BY jour;
 
 -- C5 : chiffre d'affaires par site, sur les operations valides confirmees.
-SELECT s.ville,
+SELECT s.id_salle, s.ville,
        SUM(r.montant) AS chiffre_affaires
 FROM RESERVATION r
 JOIN COURS c ON c.id_cours = r.id_cours
@@ -69,8 +69,8 @@ JOIN SALLE s ON s.id_salle = c.id_salle
 WHERE r.montant >= 0
   AND r.date_reservation <= c.debut
   AND r.statut = 'CONFIRMEE'
-GROUP BY s.ville
-ORDER BY s.ville;
+GROUP BY s.id_salle, s.ville
+ORDER BY s.id_salle;
 
 -- C6 : personnes ayant des operations valides sur au moins deux sites.
 WITH personnes_sites AS (
