@@ -1,4 +1,64 @@
-# reservation_salles
-test
-test
-test
+# Projet Club sportif (groupe 08)
+
+Ce dossier automatise la préparation, le chargement Oracle, les contrôles C1–C9 et les requêtes métier de L2.
+
+## Prérequis
+- Les six tables du modèle doivent déjà exister dans le schéma `CLUB_SPORT`.
+- Oracle Free doit être démarré et accessible sur `localhost:1521/FREEPDB1`.
+- Python 3.10+ sur le poste.
+- Installer le pilote : `python -m pip install -r python/requirements.txt`.
+
+
+## Étapes
+
+### 1. Vérifier la structure
+Dans SQL Developer, connecté en `CLUB_SPORT`, exécuter `sql/01_verify_schema.sql`.
+
+### 2. Charger les CSV
+Depuis la racine du projet, installer la dépendance :
+
+```powershell
+python -m pip install -r .\scripts_L2\python\requirements.txt
+```
+
+Définir les paramètres de connexion :
+
+```powershell
+$env:ORACLE_USER = "club_sport"
+$env:ORACLE_PASSWORD = "VOTRE_MOT_DE_PASSE"
+$env:ORACLE_DSN = "localhost:1521/FREEPDB1"
+```
+
+Lancer le chargement :
+
+```powershell
+python .\scripts_L2\python\02_load_csv.py --data-dir .\data
+```
+
+Le programme contrôle les CSV, construit les catégories et groupes, écarte les opérations invalides et conserve les rejets dans `scripts_L2/data_rejets/`. Il charge les tables dans l'ordre des dépendances. Il refuse de charger si les tables cibles ne sont pas vides, afin d'éviter les doublons.
+
+Pour vider puis recharger les six tables, utiliser explicitement `--reset`. **Cette option supprime les données présentes dans ces six tables avant le chargement.**
+
+```powershell
+python .\scripts_L2\python\02_load_csv.py --data-dir .\data --reset
+```
+
+### 3. Calculer les contrôles
+Exécuter `sql/03_controls_C1_C9.sql` dans SQL Developer. Les définitions sont commentées dans le fichier.
+
+### 4. Exécuter les requêtes métier
+Exécuter `sql/04_business_queries.sql` dans SQL Developer.
+
+## Règles de traitement utilisées
+- Le site d'une réservation est celui du cours (`COURS.id_salle`), jamais le site de rattachement de l'adhérent.
+- Une opération est invalide si son cours n'existe pas, si son montant est négatif ou si sa date d'opération est postérieure au début du cours.
+- Une réservation annulée n'est pas une anomalie de qualité : elle est conservée, mais exclue des indicateurs explicitement définis sur les opérations confirmées.
+- Les 378 références de cours absentes, 59 montants négatifs et 116 dates postérieures au début du cours sont exportés en rejet, soit 553 opérations invalides selon les contrôles réalisés sur ce jeu de données.
+- Les catégories sont créées à partir des libellés distincts de `cours.csv`, avec des identifiants déterministes (ordre alphabétique).
+- `GROUPE_RESERVATION` contient les identifiants de groupe distincts non vides présents dans les réservations valides. Les opérations sans groupe conservent `id_groupe = NULL`.
+- Pour l'identité d'une personne : email en minuscules après suppression des espaces ; sans email, chaque adhérent est compté séparément.
+
+## Résultats de référence déjà obtenus sur ce jeu
+C1 20 416 ; C2 553 ; C3 336 092 ; C4 11/01/2026 avec 15 885 opérations ; C5 total 2 016 406 € (Villeurbanne 452 631 €, Vénissieux 639 813 €, Lyon 923 962 €) ; C6 12 258 ; C7 38 ; C8 1 958 ; C9 boxe 67 734, cross-training 66 600, natation 67 253, pilates 66 532, yoga 67 973.
+
+Ces chiffres sont des résultats précédemment calculés sur les CSV fournis ; ils servent de contrôle de cohérence après chargement.
