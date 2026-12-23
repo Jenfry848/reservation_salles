@@ -1,109 +1,88 @@
-
--- =====================================================
--- PROJET : GESTION D'UN CLUB SPORTIF
--- SGBD : ORACLE 23c
--- CREATION DES TABLES
--- =====================================================
+-- Club sportif multi-salles : création des tables (Oracle 23c)
 SET SQLBLANKLINES ON;
 WHENEVER SQLERROR EXIT SQL.SQLCODE;
--- 1. TABLE SALLE
+
 CREATE TABLE SALLE (
-    id_salle NUMBER(10) NOT NULL,
-    nom VARCHAR2(100) NOT NULL,
-    ville VARCHAR2(60) NOT NULL,
-    role VARCHAR2(20) NOT NULL,
-
-    CONSTRAINT pk_salle PRIMARY KEY (id_salle)
+  id_salle NUMBER(10),
+  nom      VARCHAR2(100) CONSTRAINT nn_salle_nom NOT NULL,
+  ville    VARCHAR2(60)  CONSTRAINT nn_salle_ville NOT NULL,
+  role     VARCHAR2(20)  CONSTRAINT nn_salle_role NOT NULL,
+  CONSTRAINT pk_salle PRIMARY KEY (id_salle)
 );
 
--- 2. TABLE CATEGORIE_COURS
 CREATE TABLE CATEGORIE_COURS (
-    id_categorie NUMBER(10) NOT NULL,
-    libelle VARCHAR2(40) NOT NULL,
-
-    CONSTRAINT pk_categorie_cours PRIMARY KEY (id_categorie),
-    CONSTRAINT uq_categorie_libelle UNIQUE (libelle)
+  id_categorie NUMBER(10),
+  libelle      VARCHAR2(40) CONSTRAINT nn_categorie_libelle NOT NULL,
+  CONSTRAINT pk_categorie_cours PRIMARY KEY (id_categorie),
+  CONSTRAINT uq_categorie_libelle UNIQUE (libelle)
 );
 
--- 3. TABLE ADHERENT
 CREATE TABLE ADHERENT (
-    id_adherent NUMBER(10) NOT NULL,
-    nom VARCHAR2(80) NOT NULL,
-    prenom VARCHAR2(80) NOT NULL,
-    email VARCHAR2(150),
-    telephone VARCHAR2(20) NOT NULL,
-    ville VARCHAR2(60) NOT NULL,
-    date_inscription DATE NOT NULL,
-    id_salle NUMBER(10) NOT NULL,
-
-    CONSTRAINT pk_adherent PRIMARY KEY (id_adherent),
-    CONSTRAINT fk_adherent_salle
-        FOREIGN KEY (id_salle)
-        REFERENCES SALLE(id_salle)
+  id_adherent      NUMBER(10),
+  nom              VARCHAR2(80) CONSTRAINT nn_adh_nom NOT NULL,
+  prenom           VARCHAR2(80) CONSTRAINT nn_adh_prenom NOT NULL,
+  email            VARCHAR2(150),
+  telephone        VARCHAR2(20) CONSTRAINT nn_adh_tel NOT NULL,
+  ville            VARCHAR2(60) CONSTRAINT nn_adh_ville NOT NULL,
+  date_inscription DATE CONSTRAINT nn_adh_date NOT NULL,
+  id_salle         NUMBER(10) CONSTRAINT nn_adh_salle NOT NULL,
+  id_parrain       NUMBER(10),
+  CONSTRAINT pk_adherent PRIMARY KEY (id_adherent),
+  CONSTRAINT fk_adherent_salle FOREIGN KEY (id_salle) REFERENCES SALLE (id_salle),
+  CONSTRAINT fk_adherent_parrain FOREIGN KEY (id_parrain) REFERENCES ADHERENT (id_adherent),
+  CONSTRAINT ck_adherent_parrain CHECK (id_parrain <> id_adherent)
 );
 
--- 4. TABLE GROUPE_RESERVATION
 CREATE TABLE GROUPE_RESERVATION (
-    id_groupe VARCHAR2(20) NOT NULL,
-
-    CONSTRAINT pk_groupe_reservation PRIMARY KEY (id_groupe)
+  id_groupe VARCHAR2(20),
+  CONSTRAINT pk_groupe_reservation PRIMARY KEY (id_groupe)
 );
 
--- 5. TABLE COURS
 CREATE TABLE COURS (
-    id_cours NUMBER(10) NOT NULL,
-    libelle VARCHAR2(120) NOT NULL,
-    debut TIMESTAMP NOT NULL,
-    duree_minutes NUMBER(5) NOT NULL,
-    capacite NUMBER(5) NOT NULL,
-    prix_unitaire NUMBER(8,2) NOT NULL,
-    id_categorie NUMBER(10) NOT NULL,
-    id_salle NUMBER(10) NOT NULL,
-
-    CONSTRAINT pk_cours PRIMARY KEY (id_cours),
-
-    CONSTRAINT fk_cours_categorie
-        FOREIGN KEY (id_categorie)
-        REFERENCES CATEGORIE_COURS(id_categorie),
-
-    CONSTRAINT fk_cours_salle
-        FOREIGN KEY (id_salle)
-        REFERENCES SALLE(id_salle)
+  id_cours      NUMBER(10),
+  libelle       VARCHAR2(120) CONSTRAINT nn_cours_libelle NOT NULL,
+  debut         TIMESTAMP CONSTRAINT nn_cours_debut NOT NULL,
+  duree_minutes NUMBER(5) CONSTRAINT nn_cours_duree NOT NULL,
+  capacite      NUMBER(5) CONSTRAINT nn_cours_capacite NOT NULL,
+  prix_unitaire NUMBER(8,2) CONSTRAINT nn_cours_prix NOT NULL,
+  id_categorie  NUMBER(10) CONSTRAINT nn_cours_categorie NOT NULL,
+  id_salle      NUMBER(10) CONSTRAINT nn_cours_salle NOT NULL,
+  CONSTRAINT pk_cours PRIMARY KEY (id_cours),
+  CONSTRAINT fk_cours_categorie FOREIGN KEY (id_categorie) REFERENCES CATEGORIE_COURS (id_categorie),
+  CONSTRAINT fk_cours_salle FOREIGN KEY (id_salle) REFERENCES SALLE (id_salle),
+  CONSTRAINT ck_cours_duree CHECK (duree_minutes > 0),
+  CONSTRAINT ck_cours_capacite CHECK (capacite > 0),
+  CONSTRAINT ck_cours_prix CHECK (prix_unitaire >= 0)
 );
 
--- 6. TABLE RESERVATION
 CREATE TABLE RESERVATION (
-    id_reservation NUMBER(10) NOT NULL,
-    date_reservation TIMESTAMP NOT NULL,
-    nb_places NUMBER(5) NOT NULL,
-    montant NUMBER(10,2) NOT NULL,
-    statut VARCHAR2(15) NOT NULL,
-    id_groupe VARCHAR2(20),
-    id_cours NUMBER(10) NOT NULL,
-    id_adherent NUMBER(10) NOT NULL,
-
-    CONSTRAINT pk_reservation PRIMARY KEY (id_reservation),
-
-    CONSTRAINT fk_res_groupe
-        FOREIGN KEY (id_groupe)
-        REFERENCES GROUPE_RESERVATION(id_groupe),
-
-    CONSTRAINT fk_res_cours
-        FOREIGN KEY (id_cours)
-        REFERENCES COURS(id_cours),
-
-    CONSTRAINT fk_res_adherent
-        FOREIGN KEY (id_adherent)
-        REFERENCES ADHERENT(id_adherent),
-
-    CONSTRAINT ck_res_statut
-        CHECK (statut IN ('CONFIRMEE', 'ANNULEE'))
+  id_reservation   NUMBER(10),
+  date_reservation TIMESTAMP CONSTRAINT nn_res_date NOT NULL,
+  nb_places        NUMBER(5) CONSTRAINT nn_res_places NOT NULL,
+  montant          NUMBER(10,2) CONSTRAINT nn_res_montant NOT NULL,
+  statut           VARCHAR2(15) CONSTRAINT nn_res_statut NOT NULL,
+  id_groupe        VARCHAR2(20),
+  id_cours         NUMBER(10) CONSTRAINT nn_res_cours NOT NULL,
+  id_adherent      NUMBER(10) CONSTRAINT nn_res_adherent NOT NULL,
+  CONSTRAINT pk_reservation PRIMARY KEY (id_reservation),
+  CONSTRAINT fk_res_groupe FOREIGN KEY (id_groupe) REFERENCES GROUPE_RESERVATION (id_groupe),
+  CONSTRAINT fk_res_cours FOREIGN KEY (id_cours) REFERENCES COURS (id_cours),
+  CONSTRAINT fk_res_adherent FOREIGN KEY (id_adherent) REFERENCES ADHERENT (id_adherent),
+  CONSTRAINT ck_res_statut CHECK (statut IN ('CONFIRMEE', 'ANNULEE')),
+  CONSTRAINT ck_res_places CHECK (nb_places > 0),
+  CONSTRAINT ck_res_montant CHECK (montant >= 0)
 );
 
--- =====================================================
--- VERIFICATION
--- =====================================================
+CREATE TABLE EVALUER (
+  id_adherent     NUMBER(10),
+  id_cours        NUMBER(10),
+  note            NUMBER(1) CONSTRAINT nn_eval_note NOT NULL,
+  commentaire     VARCHAR2(500),
+  date_evaluation DATE DEFAULT SYSDATE CONSTRAINT nn_eval_date NOT NULL,
+  CONSTRAINT pk_evaluer PRIMARY KEY (id_adherent, id_cours),
+  CONSTRAINT fk_eval_adherent FOREIGN KEY (id_adherent) REFERENCES ADHERENT (id_adherent),
+  CONSTRAINT fk_eval_cours FOREIGN KEY (id_cours) REFERENCES COURS (id_cours),
+  CONSTRAINT ck_eval_note CHECK (note BETWEEN 1 AND 5)
+);
 
-SELECT table_name
-FROM user_tables
-ORDER BY table_name;
+SELECT table_name FROM user_tables ORDER BY table_name;
