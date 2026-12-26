@@ -1,18 +1,9 @@
-
--- ============================================================
--- PROJET DATA STORAGE SYSTEMS - GROUPE 08
--- LIVRABLE L3 : NORMALISATION
--- ============================================================
-
 SET SQLBLANKLINES ON;
 SET SERVEROUTPUT ON;
 SET FEEDBACK ON;
 SET ECHO ON;
 
--- ============================================================
--- 1. SUPPRESSION DES OBJETS L3 PRECEDENTS
--- ============================================================
-
+-- Seule l'erreur ORA-00942 (objet absent) est ignorée.
 BEGIN
     EXECUTE IMMEDIATE 'DROP VIEW V_RESERVATIONS_DENORMALISEES';
 EXCEPTION
@@ -29,10 +20,7 @@ EXCEPTION
 END;
 /
 
--- ============================================================
--- 2. CREATION DU FICHIER DES OPERATIONS A PLAT
--- ============================================================
-
+-- Les réservations rejetées n'y figurent pas.
 CREATE TABLE OPERATIONS_A_PLAT AS
 SELECT
     r.id_reservation,
@@ -76,17 +64,10 @@ ALTER TABLE OPERATIONS_A_PLAT
 ADD CONSTRAINT PK_OPERATIONS_A_PLAT
 PRIMARY KEY (id_reservation);
 
-PROMPT === TABLE A PLAT CREEE ===
-
 SELECT COUNT(*) AS nombre_operations
 FROM OPERATIONS_A_PLAT;
 
--- ============================================================
--- 3. CONTROLE DES DEPENDANCES FONCTIONNELLES
--- ============================================================
-
-PROMPT === CONTROLE DF ADHERENT ===
-
+-- Dépendances fonctionnelles : chaque contrôle doit ne rendre aucune ligne.
 SELECT id_adherent
 FROM OPERATIONS_A_PLAT
 GROUP BY id_adherent
@@ -96,8 +77,6 @@ HAVING COUNT(DISTINCT nom_adherent) > 1
     OR COUNT(DISTINCT ville_adherent) > 1
     OR COUNT(DISTINCT date_inscription) > 1
     OR COUNT(DISTINCT id_salle_adherent) > 1;
-
-PROMPT === CONTROLE DF COURS ===
 
 SELECT id_cours
 FROM OPERATIONS_A_PLAT
@@ -110,14 +89,10 @@ HAVING COUNT(DISTINCT libelle_cours) > 1
     OR COUNT(DISTINCT id_categorie) > 1
     OR COUNT(DISTINCT id_salle_cours) > 1;
 
-PROMPT === CONTROLE DF CATEGORIE ===
-
 SELECT id_categorie
 FROM OPERATIONS_A_PLAT
 GROUP BY id_categorie
 HAVING COUNT(DISTINCT categorie) > 1;
-
-PROMPT === CONTROLE DF SALLE ===
 
 SELECT id_salle_cours
 FROM OPERATIONS_A_PLAT
@@ -125,12 +100,6 @@ GROUP BY id_salle_cours
 HAVING COUNT(DISTINCT nom_salle) > 1
     OR COUNT(DISTINCT ville_salle) > 1
     OR COUNT(DISTINCT role_salle) > 1;
-
--- ============================================================
--- 4. DECOMPOSITION EN 3NF
--- ============================================================
-
-PROMPT === TABLES DU MODELE NORMALISE ===
 
 SELECT table_name
 FROM user_tables
@@ -143,10 +112,7 @@ WHERE table_name IN (
 )
 ORDER BY table_name;
 
--- ============================================================
--- 5. DENORMALISATION POUR LES ANALYSES
--- ============================================================
-
+-- Dénormalisation volontaire, pour les analyses.
 CREATE OR REPLACE VIEW V_RESERVATIONS_DENORMALISEES AS
 SELECT
     r.id_reservation,
@@ -175,15 +141,9 @@ JOIN COURS c ON c.id_cours = r.id_cours
 JOIN CATEGORIE_COURS cat ON cat.id_categorie = c.id_categorie
 JOIN SALLE s ON s.id_salle = c.id_salle;
 
-PROMPT === VERIFICATION DE LA VUE ===
-
 SELECT COUNT(*) AS nombre_lignes
 FROM V_RESERVATIONS_DENORMALISEES;
 
 SELECT *
 FROM V_RESERVATIONS_DENORMALISEES
 FETCH FIRST 10 ROWS ONLY;
-
-PROMPT ============================================================
-PROMPT FIN DU SCRIPT L3
-PROMPT ============================================================
