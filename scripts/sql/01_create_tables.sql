@@ -2,12 +2,26 @@
 SET SQLBLANKLINES ON;
 WHENEVER SQLERROR EXIT SQL.SQLCODE;
 
+DROP TABLE IF EXISTS EVALUER PURGE;
+DROP TABLE IF EXISTS RESERVATION PURGE;
+DROP TABLE IF EXISTS COURS PURGE;
+DROP TABLE IF EXISTS GROUPE_RESERVATION PURGE;
+DROP TABLE IF EXISTS ADHERENT PURGE;
+DROP TABLE IF EXISTS PERSONNE PURGE;
+DROP TABLE IF EXISTS CATEGORIE_COURS PURGE;
+DROP TABLE IF EXISTS SALLE PURGE;
+
 CREATE TABLE SALLE (
   id_salle NUMBER(10),
   nom      VARCHAR2(100) CONSTRAINT nn_salle_nom NOT NULL,
   ville    VARCHAR2(60)  CONSTRAINT nn_salle_ville NOT NULL,
   role     VARCHAR2(20)  CONSTRAINT nn_salle_role NOT NULL,
-  CONSTRAINT pk_salle PRIMARY KEY (id_salle)
+  id_salle_mere NUMBER(10),
+  CONSTRAINT pk_salle PRIMARY KEY (id_salle),
+  CONSTRAINT fk_salle_mere FOREIGN KEY (id_salle_mere) REFERENCES SALLE (id_salle),
+  CONSTRAINT ck_salle_mere CHECK (
+    (role = 'SIEGE' AND id_salle_mere IS NULL) OR
+    (role = 'SITE' AND id_salle_mere IS NOT NULL))
 );
 
 CREATE TABLE CATEGORIE_COURS (
@@ -17,17 +31,25 @@ CREATE TABLE CATEGORIE_COURS (
   CONSTRAINT uq_categorie_libelle UNIQUE (libelle)
 );
 
+CREATE TABLE PERSONNE (
+  id_personne NUMBER(10),
+  nom         VARCHAR2(80) CONSTRAINT nn_pers_nom NOT NULL,
+  prenom      VARCHAR2(80) CONSTRAINT nn_pers_prenom NOT NULL,
+  telephone   VARCHAR2(20) CONSTRAINT nn_pers_tel NOT NULL,
+  email_norm  VARCHAR2(150),
+  CONSTRAINT pk_personne PRIMARY KEY (id_personne),
+  CONSTRAINT uq_personne_email UNIQUE (email_norm)
+);
+
 CREATE TABLE ADHERENT (
   id_adherent      NUMBER(10),
-  nom              VARCHAR2(80) CONSTRAINT nn_adh_nom NOT NULL,
-  prenom           VARCHAR2(80) CONSTRAINT nn_adh_prenom NOT NULL,
+  id_personne      NUMBER(10) CONSTRAINT nn_adh_personne NOT NULL,
   email            VARCHAR2(150),
-  telephone        VARCHAR2(20) CONSTRAINT nn_adh_tel NOT NULL,
-  ville            VARCHAR2(60) CONSTRAINT nn_adh_ville NOT NULL,
   date_inscription DATE CONSTRAINT nn_adh_date NOT NULL,
   id_salle         NUMBER(10) CONSTRAINT nn_adh_salle NOT NULL,
   id_parrain       NUMBER(10),
   CONSTRAINT pk_adherent PRIMARY KEY (id_adherent),
+  CONSTRAINT fk_adherent_personne FOREIGN KEY (id_personne) REFERENCES PERSONNE (id_personne),
   CONSTRAINT fk_adherent_salle FOREIGN KEY (id_salle) REFERENCES SALLE (id_salle),
   CONSTRAINT fk_adherent_parrain FOREIGN KEY (id_parrain) REFERENCES ADHERENT (id_adherent),
   CONSTRAINT ck_adherent_parrain CHECK (id_parrain <> id_adherent)
