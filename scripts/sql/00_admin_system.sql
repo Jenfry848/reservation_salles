@@ -1,39 +1,35 @@
-
--- ============================================================================
--- 00_admin_system.sql
--- À exécuter UNE SEULE FOIS avec le compte SYSTEM sur FREEPDB1.
---
--- Prépare les droits et le répertoire nécessaires au projet SQL.
--- ============================================================================
+-- À lancer en SYSTEM, avec en argument facultatif le dossier du dépôt dans le conteneur.
 
 WHENEVER SQLERROR EXIT SQL.SQLCODE
+SET VERIFY OFF
+SET FEEDBACK OFF
+COLUMN 1 NEW_VALUE 1 NOPRINT
+SELECT '' AS "1" FROM dual WHERE 1 = 0;
+COLUMN dir NEW_VALUE dir_conteneur NOPRINT
+SELECT NVL('&1', '/scripts/projet-club-g8') AS dir FROM dual;
 SET ECHO ON
 SET FEEDBACK ON
 
--- 1. Répertoire Oracle correspondant aux données du projet
 CREATE OR REPLACE DIRECTORY dir_projet
-AS '/data';
+AS '&dir_conteneur/data';
 
-GRANT READ ON DIRECTORY dir_projet TO CLUB_SPORT;
+GRANT READ ON DIRECTORY dir_projet TO CLUB;
 
--- 2. Privilèges nécessaires à l'administration du schéma
-GRANT CREATE SESSION TO CLUB_SPORT;
-GRANT CREATE TABLE TO CLUB_SPORT;
-GRANT CREATE VIEW TO CLUB_SPORT;
-GRANT CREATE SEQUENCE TO CLUB_SPORT;
-GRANT CREATE PROCEDURE TO CLUB_SPORT;
-GRANT CREATE TRIGGER TO CLUB_SPORT;
-GRANT CREATE TYPE TO CLUB_SPORT;
-GRANT CREATE SYNONYM TO CLUB_SPORT;
-GRANT CREATE MATERIALIZED VIEW TO CLUB_SPORT;
-GRANT CREATE DATABASE LINK TO CLUB_SPORT;
+GRANT CREATE SESSION TO CLUB;
+GRANT CREATE TABLE TO CLUB;
+GRANT CREATE VIEW TO CLUB;
+GRANT CREATE SEQUENCE TO CLUB;
+GRANT CREATE PROCEDURE TO CLUB;
+GRANT CREATE TRIGGER TO CLUB;
+GRANT CREATE TYPE TO CLUB;
+GRANT CREATE SYNONYM TO CLUB;
+GRANT CREATE MATERIALIZED VIEW TO CLUB;
+GRANT CREATE DATABASE LINK TO CLUB;
 
--- 3. Accès aux informations du dictionnaire Oracle
-GRANT SELECT_CATALOG_ROLE TO CLUB_SPORT;
+GRANT SELECT_CATALOG_ROLE TO CLUB;
 
-PROMPT ============================================================
-PROMPT Configuration administrative du projet terminee.
-PROMPT Repertoire DIR_PROJET et droits CLUB_SPORT verifies.
-PROMPT ============================================================
+-- DBMS_RLS appartient à SYS, d'où la reconnexion.
+CONNECT sys/oracle@localhost:1521/FREEPDB1 AS SYSDBA
+GRANT EXECUTE ON SYS.DBMS_RLS TO CLUB;
 
 EXIT;

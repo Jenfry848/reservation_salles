@@ -1,20 +1,10 @@
--- ============================================================
--- L2 - CONTROLES C1 a C9
--- ============================================================
+SET SQLBLANKLINES ON
 
--- C1 : nombre de personnes distinctes.
--- Email normalise : minuscules + suppression des espaces.
--- Sans email : chaque adherent est compte individuellement.
-SELECT COUNT(DISTINCT
-       CASE
-         WHEN email IS NULL OR TRIM(email) IS NULL
-           THEN 'SANS_EMAIL_' || TO_CHAR(id_adherent)
-         ELSE LOWER(REGEXP_REPLACE(email, '[[:space:]]', ''))
-       END) AS C1_personnes_distinctes
-FROM ADHERENT;
+-- C1 : email_norm est l'email en minuscules sans espaces. Sans email, un adhérent = une personne.
+SELECT COUNT(*) AS C1_personnes_distinctes
+FROM PERSONNE;
 
-
--- C2 : opérations invalides, avec détail par motif
+-- C2 : une opération peut cumuler plusieurs motifs.
 
 SELECT
     COUNT(*) AS c2_total_invalides,
@@ -36,8 +26,7 @@ SELECT
 
 FROM REJET_RESERVATION;
 
-
--- C3 : nombre d'operations valides confirmees.
+-- C3 : opération valide = cours existant, montant positif ou nul, date au plus tard au début du cours.
 SELECT COUNT(*) AS C3_operations_valides_confirmees
 FROM RESERVATION r
 JOIN COURS c ON c.id_cours = r.id_cours
@@ -45,8 +34,8 @@ WHERE r.montant >= 0
   AND r.date_reservation <= c.debut
   AND r.statut = 'CONFIRMEE';
 
--- C4 : jour avec le plus grand nombre d'operations valides (tous statuts).
-SELECT jour, nb_operations
+-- C4 : tous statuts, ex æquo conservés.
+SELECT TO_CHAR(jour, 'YYYY-MM-DD') AS jour, nb_operations
 FROM (
   SELECT TRUNC(r.date_reservation) AS jour,
          COUNT(*) AS nb_operations,
@@ -60,7 +49,7 @@ FROM (
 WHERE rang = 1
 ORDER BY jour;
 
--- C5 : chiffre d'affaires par site, sur les operations valides confirmees.
+-- C5 : le site est celui du cours, pas celui de l'adhérent.
 SELECT s.id_salle, s.ville,
        SUM(r.montant) AS chiffre_affaires
 FROM RESERVATION r
@@ -72,7 +61,7 @@ WHERE r.montant >= 0
 GROUP BY s.id_salle, s.ville
 ORDER BY s.id_salle;
 
--- C6 : personnes ayant des operations valides sur au moins deux sites.
+-- C6 : tous statuts.
 WITH personnes_sites AS (
   SELECT DISTINCT
          CASE
@@ -95,7 +84,7 @@ FROM (
   HAVING COUNT(DISTINCT id_salle) >= 2
 );
 
--- C7 : ressources dont les places confirmees valides depassent la capacite.
+-- C7
 SELECT COUNT(*) AS C7_cours_en_surcharge
 FROM (
   SELECT c.id_cours, c.capacite, SUM(r.nb_places) AS places_reservees
@@ -108,7 +97,7 @@ FROM (
   HAVING SUM(r.nb_places) > c.capacite
 );
 
--- C8 : groupes dont les operations valides concernent au moins deux sites.
+-- C8 : tous statuts.
 SELECT COUNT(*) AS C8_groupes_sur_au_moins_deux_sites
 FROM (
   SELECT r.id_groupe
@@ -121,7 +110,7 @@ FROM (
   HAVING COUNT(DISTINCT c.id_salle) >= 2
 );
 
--- C9 : nombre de places confirmees valides par categorie.
+-- C9
 SELECT cat.libelle AS categorie,
        SUM(r.nb_places) AS places_confirmees
 FROM RESERVATION r
