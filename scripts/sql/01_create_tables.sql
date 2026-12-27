@@ -107,4 +107,17 @@ CREATE TABLE EVALUER (
   CONSTRAINT ck_eval_note CHECK (note BETWEEN 1 AND 5)
 );
 
+-- Index sur les clés étrangères : Oracle n'en crée pas. Sans eux, Q8 (division) relit
+-- RESERVATION pour chaque groupe et dépasse plusieurs minutes (voir JOURNAL.md, L5).
+CREATE INDEX idx_salle_mere ON SALLE (id_salle_mere);
+CREATE INDEX idx_adherent_personne ON ADHERENT (id_personne);
+CREATE INDEX idx_adherent_salle ON ADHERENT (id_salle);
+CREATE INDEX idx_adherent_parrain ON ADHERENT (id_parrain);
+CREATE INDEX idx_cours_categorie ON COURS (id_categorie);
+CREATE INDEX idx_cours_salle ON COURS (id_salle);
+CREATE INDEX idx_res_groupe ON RESERVATION (id_groupe);
+CREATE INDEX idx_res_cours ON RESERVATION (id_cours);
+CREATE INDEX idx_res_adherent ON RESERVATION (id_adherent);
+CREATE INDEX idx_eval_cours ON EVALUER (id_cours);
+
 SELECT table_name FROM user_tables ORDER BY table_name;

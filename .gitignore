@@ -3,3 +3,4 @@ DECLARATION_IA.md
 .env
 __pycache__/
 logs/
+/data_rejets/*.csv
