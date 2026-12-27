@@ -95,3 +95,7 @@ Exécuter `sql/04_business_queries.sql` dans SQL Developer.
 C1 20 416 ; C2 553 ; C3 336 092 ; C4 11/01/2026 avec 15 885 opérations ; C5 total 2 016 406 € (Villeurbanne 452 631 €, Vénissieux 639 813 €, Lyon 923 962 €) ; C6 12 258 ; C7 38 ; C8 1 958 ; C9 boxe 67 734, cross-training 66 600, natation 67 253, pilates 66 532, yoga 67 973.
 
 Ces chiffres sont des résultats précédemment calculés sur les CSV fournis ; ils servent de contrôle de cohérence après chargement.
+
+6. `06_triggers_package.sql` (en CLUB) : journal d'audit, triggers, package `pkg_reservation`.
+7. `07_tests_fiabilite.sql` (en CLUB) : tests T1 à T5, sans rien laisser dans la base.
+8. `08_concurrence_*.sql` (en CLUB, à la main dans deux terminaux) : mode d'emploi dans `docs/fiabilite.md`.

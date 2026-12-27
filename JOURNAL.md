@@ -62,3 +62,37 @@ Conteneur temporaire `oracle-test-neuf` (image `gvenzl/oracle-free:23-slim`, vol
 | C7 | 38 |
 | C8 | 1958 |
 | C9 | boxe 67734, cross-training 66600, natation 67253, pilates 66532, yoga 67973 |
+
+
+
+## 27/12/2026 · L4 (fiabilité)
+
+Reprise du brouillon L4  (06, 07, 08), adapté et testé sur le schéma de dev.
+
+### Impasse : compte `club` du kit déjà occupé
+
+Le compte `club` de `oracle-bdd` contenait les tables des ateliers (ADHERENT, RESERVATION, VOYAGE, COMMANDE…). `01_create_tables` aurait supprimé ADHERENT et RESERVATION, ou échoué sur les clés étrangères de COMMANDE. Création d'un conteneur neuf `oracle-g8` (même image `gvenzl/oracle-free:23-slim`, même `oracle-init` du kit, `scripts` en lecture seule), donc dans les conditions d'un kit neuf.
+
+Remarque : sans `docker compose`, le conteneur n'affiche jamais `(healthy)` (pas de test de santé) ; on attend `DATABASE IS READY TO USE!` dans `docker logs`.
+
+### Scripts lancés sur `oracle-g8` (compte `club`)
+
+- 00 à 03 : aucune erreur, C1 à C9 conformes (C1 20416, C2 553, C7 38…).
+- 06 : 7 objets VALID (package et son corps, procédure, séquence, 2 triggers, type).
+- 07 : T1 à T5 OK ; 364516 réservations après ROLLBACK.
+
+### Concurrence sans verrou (`08_concurrence_anomalie`, cours 900001, capacité 1)
+
+- A : début 12:57:08.9, « Controle OK : 0 place(s) prise(s) sur 1 », COMMIT, fin 12:57:24.0.
+- B : début 12:57:21.2, avant le COMMIT de A, « Controle OK : 0 place(s) prise(s) sur 1 », COMMIT, fin 12:57:36.2.
+- Résultat : capacité 1, **2 places confirmées**.
+
+### Concurrence avec `pkg_reservation` (`08_concurrence_correction`)
+
+- A : verrou et réservation à 13:00:07.2, COMMIT à 13:00:22.2.
+- B : début 13:00:12.8, bloqué sur le verrou du cours jusqu'à 13:00:22.2, puis `ORA-20011: Cours complet : 900001`.
+- Résultat : capacité 1, **1 place confirmée**.
+
+### Erreurs rencontrées
+
+
