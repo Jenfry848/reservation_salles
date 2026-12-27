@@ -1,0 +1,2 @@
+{ "track_total_hits": true, "size": 5, "_source": ["libelle", "site", "debut"],
+  "query": { "match": { "libelle": { "query": "cours natasion", "fuzziness": "AUTO", "operator": "and" } } } }

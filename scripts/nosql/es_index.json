@@ -1,0 +1,24 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "analyzer":   { "sans_accent": { "type": "custom", "tokenizer": "standard", "filter": ["lowercase", "asciifolding"] } },
+      "normalizer": { "mot_cle":     { "type": "custom", "filter": ["lowercase", "asciifolding"] } }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id_cours":      { "type": "integer" },
+      "libelle":       { "type": "text", "analyzer": "sans_accent" },
+      "categorie":     { "type": "keyword", "normalizer": "mot_cle" },
+      "site":          { "type": "keyword", "normalizer": "mot_cle" },
+      "debut":         { "type": "date", "format": "yyyy-MM-dd HH:mm:ss" },
+      "jour":          { "type": "keyword", "normalizer": "mot_cle" },
+      "duree_minutes": { "type": "short" },
+      "capacite":      { "type": "short" },
+      "prix_unitaire": { "type": "scaled_float", "scaling_factor": 100 }
+    }
+  }
+}
