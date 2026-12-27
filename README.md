@@ -91,11 +91,24 @@ Exécuter `sql/04_business_queries.sql` dans SQL Developer.
 - `GROUPE_RESERVATION` contient les identifiants de groupe distincts non vides présents dans les réservations valides. Les opérations sans groupe conservent `id_groupe = NULL`.
 - Pour l'identité d'une personne : email en minuscules après suppression des espaces ; sans email, chaque adhérent est compté séparément.
 
+6. `06_triggers_package.sql` (en CLUB) : journal d'audit, triggers, package `pkg_reservation`.
+7. `07_tests_fiabilite.sql` (en CLUB) : tests T1 à T5, sans rien laisser dans la base.
+8. `08_concurrence_*.sql` (en CLUB, à la main dans deux terminaux) : mode d'emploi dans `docs/fiabilite.md`.
+
+
+9. `09a_comptes_system.sql` (en SYSTEM) puis `09_performance_securite.sql` (en CLUB) : L5.
+10. `10a_sites_system.sql` (en SYSTEM), `10_distribution.sql` (en CLUB), `10b_panne_site.sql` (en SYSTEM) : L6 Oracle.
+
+Tout enchaîner (00 à 10b, sauf les 08 manuels) : `./run_all.sh` (variable `CONTENEUR` si le conteneur ne s'appelle pas `oracle-bdd`).
+
+Hors `run_all.sh`, à lancer à la main depuis la racine du dépôt :
+
+- MongoDB (L6) : `scripts/mongo/run_mongo.sh tout` (kit `2-mongodb-cluster`).
+- Elasticsearch et Neo4j (L7) : `scripts/nosql/run_nosql.sh tout` (kit `3-nosql`).
+
+
 ## Résultats de référence déjà obtenus sur ce jeu
 C1 20 416 ; C2 553 ; C3 336 092 ; C4 11/01/2026 avec 15 885 opérations ; C5 total 2 016 406 € (Villeurbanne 452 631 €, Vénissieux 639 813 €, Lyon 923 962 €) ; C6 12 258 ; C7 38 ; C8 1 958 ; C9 boxe 67 734, cross-training 66 600, natation 67 253, pilates 66 532, yoga 67 973.
 
 Ces chiffres sont des résultats précédemment calculés sur les CSV fournis ; ils servent de contrôle de cohérence après chargement.
 
-6. `06_triggers_package.sql` (en CLUB) : journal d'audit, triggers, package `pkg_reservation`.
-7. `07_tests_fiabilite.sql` (en CLUB) : tests T1 à T5, sans rien laisser dans la base.
-8. `08_concurrence_*.sql` (en CLUB, à la main dans deux terminaux) : mode d'emploi dans `docs/fiabilite.md`.

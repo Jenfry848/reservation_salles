@@ -96,3 +96,40 @@ Remarque : sans `docker compose`, le conteneur n'affiche jamais `(healthy)` (pas
 ### Erreurs rencontrées
 
 
+
+## 27/12/2026 · Chaîne complète sur un kit neuf (L5, L6, L7)
+
+### Erreur : `04_business_queries.sql` sur le schéma de dev
+
+```
+SELECT a.id_adherent, a.nom, a.prenom
+                             *
+ERROR at line 1:
+ORA-00904: "A"."PRENOM": invalid identifier
+```
+
+- Cause : 04 et 05 de dev lisaient encore nom et prénom dans ADHERENT, alors qu'ils sont dans PERSONNE depuis le schéma fusionné.
+- Correction : reprise des versions 04 et 05 de Guillaume, déjà adaptées à PERSONNE.
+
+### Lenteur : Q8 (division) sans index sur les clés étrangères
+
+- `run_all.sh` sur kit neuf : 04 tourne encore après plus de 9 minutes, sur la double NOT EXISTS de Q8 (aucun message d'erreur, arrêt à la main).
+- Cause : Oracle ne crée pas d'index sur les clés étrangères ; Q8 relit RESERVATION pour chaque groupe.
+- Correction : dix `CREATE INDEX` à la fin de `01_create_tables.sql` (id_groupe, id_cours, id_adherent, id_salle, id_categorie, id_personne, id_parrain, id_salle_mere, EVALUER.id_cours).
+
+### `.gitignore`
+
+`logs/` et `/data_rejets/*.csv` étaient collés sur une seule ligne (`logs//data_rejets/*.csv`) : `logs/` n'était pas ignoré. Remis sur deux lignes.
+
+### Test sur kit neuf
+
+Conteneur temporaire (image `gvenzl/oracle-free:23-slim`, `oracle-init` du kit), puis `./run_all.sh` : 00 à 10b sans erreur en 3 min 03 s. Seules erreurs, attendues dans 10b : `ORA-02051` au COMMIT après la session tuée, `ORA-28000` sur le site verrouillé.
+
+- L5 : C6 2702 → 1929 blocs, 0,59 → 0,15 s ; Q7 2518 → 1745 ; Q8 (10 groupes) 43497 → 451 → 214 ; Q8 tous groupes 58373 → 351 ; CA de janvier 1745 → 14 blocs avec la vue matérialisée.
+- L5 sécurité : u_accueil, u_analyste, u_site_lyon voient et sont refusés comme prévu (ORA-00904, ORA-00942, ORA-41900) ; u_site_lyon voit 13211 cours et 167179 réservations.
+- L6 : 28571 cours, 364516 réservations par les vues, 0 différence ; COMMIT réparti validé, 0 transaction en doute.
+- L6 MongoDB (`run_mongo.sh tout`) : clé `{id_cours: "hashed"}` 33,6 / 32,5 / 33,9 % ; pic du 11/01 34,1 / 30,7 / 35,2 % ; panne de shard2 jouée, 364516 documents après reprise.
+- L7 (`run_nosql.sh tout`, `CONTENEUR=oracle-g8`) : Elasticsearch 28571 documents, « natasion » trouvé ; Neo4j chargé en 8 s, top 10 identique à SQL.
+
+
+
