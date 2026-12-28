@@ -1,0 +1,2 @@
+{ "track_total_hits": true, "size": 5, "_source": ["libelle", "site", "debut"], "sort": [ { "debut": "asc" }, { "id_cours": "asc" } ],
+  "query": { "bool": { "filter": [ { "term": { "site": "venissieux" } }, { "term": { "categorie": "yoga" } } ] } } }

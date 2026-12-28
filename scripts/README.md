@@ -2,6 +2,39 @@
 
 Ce dossier automatise la préparation, le chargement Oracle, les contrôles C1–C9 et les requêtes métier de L2.
 
+## Exécution sur le kit du cours (SQL)
+
+Sur le kit du cours (compte `club`), suivre cette section. La procédure Python et le compte `CLUB_SPORT` décrits plus bas ne s'y appliquent pas.
+
+Ordre d'exécution, scripts dans `scripts/sql/` :
+
+1. `00_admin_system.sql` (en SYSTEM) : droits de `CLUB` et répertoire `DIR_PROJET`.
+2. `01_create_tables.sql` (en CLUB) : supprime puis recrée les tables.
+3. `02_create_rejets.sql` (en CLUB) : table des rejets.
+4. `02_load_data.sql` (en CLUB) : charge les 4 CSV par tables externes et alimente `PERSONNE`, les rejets et les tables du modèle.
+5. `03_controls_C1_C9.sql` (en CLUB) : contrôles C1 à C9.
+
+```
+docker exec oracle-bdd sqlplus -S system/oracle@localhost:1521/FREEPDB1 @/scripts/projet-club-g8/scripts/sql/00_admin_system.sql
+docker exec oracle-bdd sqlplus -S club/club@localhost:1521/FREEPDB1 @/scripts/projet-club-g8/scripts/sql/01_create_tables.sql
+docker exec oracle-bdd sqlplus -S club/club@localhost:1521/FREEPDB1 @/scripts/projet-club-g8/scripts/sql/02_create_rejets.sql
+docker exec oracle-bdd sqlplus -S club/club@localhost:1521/FREEPDB1 @/scripts/projet-club-g8/scripts/sql/02_load_data.sql
+docker exec oracle-bdd sqlplus -S club/club@localhost:1521/FREEPDB1 @/scripts/projet-club-g8/scripts/sql/03_controls_C1_C9.sql
+```
+
+`00_admin_system.sql` accepte en argument le dossier du dépôt dans le conteneur (défaut : `/scripts/projet-club-g8`). Si le dépôt est dans un autre dossier du kit, par exemple `/scripts/projet`, le passer en argument et adapter aussi les chemins des autres commandes :
+
+```
+docker exec oracle-bdd sqlplus -S system/oracle@localhost:1521/FREEPDB1 @/scripts/projet/scripts/sql/00_admin_system.sql /scripts/projet
+```
+
+Pour recharger, repartir de `01_create_tables.sql` : relancé seul, `02_load_data.sql` échoue si `EVALUER` contient des lignes, après avoir déjà vidé les réservations.
+
+## Schéma
+
+- `ADHERENT` référence `PERSONNE` (nom, prénom, téléphone, `email_norm` unique) par `id_personne`.
+- `SALLE.id_salle_mere` référence `SALLE` : le siège n'a pas de salle mère, chaque site est rattaché au siège.
+
 ## Prérequis
 - Les six tables du modèle doivent déjà exister dans le schéma `CLUB_SPORT`.
 - Oracle Free doit être démarré et accessible sur `localhost:1521/FREEPDB1`.

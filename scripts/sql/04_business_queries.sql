@@ -45,8 +45,9 @@ ORDER BY places_reservees DESC, c.id_cours;
 
 -- Q5. Quels adherents ont au moins une reservation valide ?
 -- (sous-requete correlee ; total et 20 premieres lignes)
-SELECT a.id_adherent, a.nom, a.prenom, COUNT(*) OVER () AS total
+SELECT a.id_adherent, p.nom, p.prenom, COUNT(*) OVER () AS total
 FROM ADHERENT a
+JOIN PERSONNE p ON p.id_personne = a.id_personne
 WHERE EXISTS (
   SELECT 1
   FROM RESERVATION r
@@ -60,8 +61,9 @@ FETCH FIRST 20 ROWS ONLY;
 
 -- Q6. Quels adherents n'ont aucune reservation confirmee valide ?
 -- (sous-requete correlee ; total et 20 premieres lignes)
-SELECT a.id_adherent, a.nom, a.prenom, COUNT(*) OVER () AS total
+SELECT a.id_adherent, p.nom, p.prenom, COUNT(*) OVER () AS total
 FROM ADHERENT a
+JOIN PERSONNE p ON p.id_personne = a.id_personne
 WHERE NOT EXISTS (
   SELECT 1
   FROM RESERVATION r

@@ -2,6 +2,39 @@
 
 Ce dossier automatise la préparation, le chargement Oracle, les contrôles C1–C9 et les requêtes métier de L2.
 
+## Exécution sur le kit du cours (SQL)
+
+Sur le kit du cours (compte `club`), suivre cette section. La procédure Python et le compte `CLUB_SPORT` décrits plus bas ne s'y appliquent pas.
+
+Ordre d'exécution, scripts dans `scripts/sql/` :
+
+1. `00_admin_system.sql` (en SYSTEM) : droits de `CLUB` et répertoire `DIR_PROJET`.
+2. `01_create_tables.sql` (en CLUB) : supprime puis recrée les tables.
+3. `02_create_rejets.sql` (en CLUB) : table des rejets.
+4. `02_load_data.sql` (en CLUB) : charge les 4 CSV par tables externes et alimente `PERSONNE`, les rejets et les tables du modèle.
+5. `03_controls_C1_C9.sql` (en CLUB) : contrôles C1 à C9.
+
+```
+docker exec oracle-bdd sqlplus -S system/oracle@localhost:1521/FREEPDB1 @/scripts/projet-club-g8/scripts/sql/00_admin_system.sql
+docker exec oracle-bdd sqlplus -S club/club@localhost:1521/FREEPDB1 @/scripts/projet-club-g8/scripts/sql/01_create_tables.sql
+docker exec oracle-bdd sqlplus -S club/club@localhost:1521/FREEPDB1 @/scripts/projet-club-g8/scripts/sql/02_create_rejets.sql
+docker exec oracle-bdd sqlplus -S club/club@localhost:1521/FREEPDB1 @/scripts/projet-club-g8/scripts/sql/02_load_data.sql
+docker exec oracle-bdd sqlplus -S club/club@localhost:1521/FREEPDB1 @/scripts/projet-club-g8/scripts/sql/03_controls_C1_C9.sql
+```
+
+`00_admin_system.sql` accepte en argument le dossier du dépôt dans le conteneur (défaut : `/scripts/projet-club-g8`). Si le dépôt est dans un autre dossier du kit, par exemple `/scripts/projet`, le passer en argument et adapter aussi les chemins des autres commandes :
+
+```
+docker exec oracle-bdd sqlplus -S system/oracle@localhost:1521/FREEPDB1 @/scripts/projet/scripts/sql/00_admin_system.sql /scripts/projet
+```
+
+Pour recharger, repartir de `01_create_tables.sql` : relancé seul, `02_load_data.sql` échoue si `EVALUER` contient des lignes, après avoir déjà vidé les réservations.
+
+## Schéma
+
+- `ADHERENT` référence `PERSONNE` (nom, prénom, téléphone, `email_norm` unique) par `id_personne`.
+- `SALLE.id_salle_mere` référence `SALLE` : le siège n'a pas de salle mère, chaque site est rattaché au siège.
+
 ## Prérequis
 - Les six tables du modèle doivent déjà exister dans le schéma `CLUB_SPORT`.
 - Oracle Free doit être démarré et accessible sur `localhost:1521/FREEPDB1`.
@@ -58,7 +91,24 @@ Exécuter `sql/04_business_queries.sql` dans SQL Developer.
 - `GROUPE_RESERVATION` contient les identifiants de groupe distincts non vides présents dans les réservations valides. Les opérations sans groupe conservent `id_groupe = NULL`.
 - Pour l'identité d'une personne : email en minuscules après suppression des espaces ; sans email, chaque adhérent est compté séparément.
 
+6. `06_triggers_package.sql` (en CLUB) : journal d'audit, triggers, package `pkg_reservation`.
+7. `07_tests_fiabilite.sql` (en CLUB) : tests T1 à T5, sans rien laisser dans la base.
+8. `08_concurrence_*.sql` (en CLUB, à la main dans deux terminaux) : mode d'emploi dans `docs/fiabilite.md`.
+
+
+9. `09a_comptes_system.sql` (en SYSTEM) puis `09_performance_securite.sql` (en CLUB) : L5.
+10. `10a_sites_system.sql` (en SYSTEM), `10_distribution.sql` (en CLUB), `10b_panne_site.sql` (en SYSTEM) : L6 Oracle.
+
+Tout enchaîner (00 à 10b, sauf les 08 manuels) : `./run_all.sh` (variable `CONTENEUR` si le conteneur ne s'appelle pas `oracle-bdd`).
+
+Hors `run_all.sh`, à lancer à la main depuis la racine du dépôt :
+
+- MongoDB (L6) : `scripts/mongo/run_mongo.sh tout` (kit `2-mongodb-cluster`).
+- Elasticsearch et Neo4j (L7) : `scripts/nosql/run_nosql.sh tout` (kit `3-nosql`).
+
+
 ## Résultats de référence déjà obtenus sur ce jeu
 C1 20 416 ; C2 553 ; C3 336 092 ; C4 11/01/2026 avec 15 885 opérations ; C5 total 2 016 406 € (Villeurbanne 452 631 €, Vénissieux 639 813 €, Lyon 923 962 €) ; C6 12 258 ; C7 38 ; C8 1 958 ; C9 boxe 67 734, cross-training 66 600, natation 67 253, pilates 66 532, yoga 67 973.
 
 Ces chiffres sont des résultats précédemment calculés sur les CSV fournis ; ils servent de contrôle de cohérence après chargement.
+
